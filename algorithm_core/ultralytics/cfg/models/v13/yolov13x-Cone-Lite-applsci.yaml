@@ -1,0 +1,54 @@
+# YOLOv13-Cone-Lite (applsci-15-09501 复现, scale = x)
+# File: yolov13x-Cone-Lite-applsci.yaml
+# 通过文件名中的 "13x" 让 Ultralytics 使用 scales 里的 x 配置。
+# 论文: YOLOv13-Cone-Lite: An Enhanced Algorithm for Traffic Cone Detection...
+# 改进: Backbone/Neck 中 DS-C3k2 替换为 DS-C3k2_UIB（Universal Inverted Bottleneck）
+
+nc: 6
+scales:
+  n: [0.50, 0.25, 1024]
+  s: [0.50, 0.50, 1024]
+  l: [1.00, 1.00, 512]
+  x: [1.00, 1.50, 512]
+
+backbone:
+  - [-1, 1, Conv,  [64, 3, 2]]
+  - [-1, 1, Conv,  [128, 3, 2, 1, 2]]
+  - [-1, 2, DSC3k2_UIB,  [256, False, 0.25]]
+  - [-1, 1, Conv,  [256, 3, 2, 1, 4]]
+  - [-1, 2, DSC3k2_UIB,  [512, False, 0.25]]
+  - [-1, 1, DSConv,  [512, 3, 2]]
+  - [-1, 4, A2C2f, [512, True, 4]]
+  - [-1, 1, DSConv,  [1024, 3, 2]]
+  - [-1, 4, A2C2f, [1024, True, 1]]
+
+head:
+  - [[4, 6, 8], 2, HyperACE, [512, 8, True, True, 0.5, 1, "both"]]
+  - [-1, 1, nn.Upsample, [None, 2, "nearest"]]
+  - [ 9, 1, DownsampleConv, []]
+  - [[6, 9], 1, FullPAD_Tunnel, []]
+  - [[4, 10], 1, FullPAD_Tunnel, []]
+  - [[8, 11], 1, FullPAD_Tunnel, []]
+
+  - [-1, 1, nn.Upsample, [None, 2, "nearest"]]
+  - [[-1, 12], 1, Concat, [1]]
+  - [-1, 2, DSC3k2_UIB, [512, True]]
+  - [[-1, 9], 1, FullPAD_Tunnel, []]
+
+  - [17, 1, nn.Upsample, [None, 2, "nearest"]]
+  - [[-1, 13], 1, Concat, [1]]
+  - [-1, 2, DSC3k2_UIB, [256, True]]
+  - [10, 1, Conv, [256, 1, 1]]
+  - [[21, 22], 1, FullPAD_Tunnel, []]
+
+  - [-1, 1, Conv, [256, 3, 2]]
+  - [[-1, 18], 1, Concat, [1]]
+  - [-1, 2, DSC3k2_UIB, [512, True]]
+  - [[-1, 9], 1, FullPAD_Tunnel, []]
+
+  - [26, 1, Conv, [512, 3, 2]]
+  - [[-1, 14], 1, Concat, [1]]
+  - [-1, 2, DSC3k2_UIB, [1024, True]]
+  - [[-1, 11], 1, FullPAD_Tunnel, []]
+
+  - [[23, 27, 31], 1, Detect, [nc]]

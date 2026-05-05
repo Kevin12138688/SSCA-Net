@@ -1,0 +1,145 @@
+{
+    "project_name": "精鉴智眼：面向细颗粒缺陷审查的轻量高精度视觉算法",
+    "category": "算法设计与应用",
+    "workspace": "algorithm_core",
+    "python": "runtime\\python\\python.exe",
+    "fallback_python": "runtime\\python\\python.exe",
+    "model": {
+        "name": "精鉴智眼-源域SSCA",
+        "weights": "models\\weights\\ssca_neu_source_best.pt",
+        "source_weights": "models\\weights\\ssca_neu_source_best.pt",
+        "architecture": "models\\configs\\yolov13-ShuffleNetV2_CAA.yaml",
+        "profile_id": "source_model",
+        "profile_name": "SSCA预训练权重",
+        "profile_note": "平台默认使用源域NEU模型进行展示检测。用户可通过训练面板扩展新检测领域。",
+        "classes": [
+            "crazing",
+            "inclusion",
+            "patches",
+            "pitted_surface",
+            "rolled-in_scale",
+            "scratches"
+        ]
+    },
+    "model_profiles": [
+        {
+            "id": "source_model",
+            "name": "SSCA预训练权重",
+            "domain": "通用预训练起点（NEU源域）",
+            "weights": "models\\weights\\ssca_neu_source_best.pt",
+            "dataset": "datasets\\neu_def_yolo_dataset\\data.yaml",
+            "sample_images": "datasets\\neu_def_yolo_dataset\\images\\val",
+            "benchmark_images": "datasets\\neu_def_yolo_dataset\\images\\val",
+            "classes": [
+                "crazing",
+                "inclusion",
+                "patches",
+                "pitted_surface",
+                "rolled-in_scale",
+                "scratches"
+            ],
+            "status": "ready"
+        },
+        {
+            "id": "target_transfer_model",
+            "name": "SSCA迁移权重（带钢）",
+            "domain": "带钢迁移微调模型",
+            "weights": "models\\weights\\ssca_steel_5c_transfer_best.pt",
+            "dataset": "datasets\\steel_neu_5c_balanced\\data.yaml",
+            "sample_images": "datasets\\steel_neu_5c_balanced\\images\\test",
+            "benchmark_images": "datasets\\steel_neu_5c_balanced\\images\\test",
+            "classes": [
+                "rolled_in_scale",
+                "scratches",
+                "inclusions",
+                "pitted_surface",
+                "crazing"
+            ],
+            "status": "ready"
+        },
+        {
+            "id": "custom_trained",
+            "name": "自定义训练模型",
+            "domain": "新数据集专用缺陷",
+            "weights": "",
+            "classes": [],
+            "status": "train_required"
+        }
+    ],
+    "datasets": {
+        "target_dataset": "",
+        "target_images": "",
+        "transfer_dataset": "",
+        "transfer_images": "",
+        "source_dataset": "",
+        "source_images": "datasets\\neu_def_yolo_dataset\\images\\val",
+        "source_samples": "",
+        "extension_samples": "",
+        "neu_original_database": "datasets\\neu_def_yolo_dataset\\images\\val"
+    },
+    "training": {
+        "default_source_dataset": "datasets\\neu_def_yolo_dataset\\data.yaml",
+        "optional_source_dataset_7_2_1": "",
+        "default_target_dataset": "",
+        "full_target_dataset": "",
+        "default_architecture": "models\\configs\\yolov13-ShuffleNetV2_CAA.yaml",
+        "output_dir": "runs"
+    },
+    "metrics": {
+        "source_domain": {
+            "precision": 0.7468,
+            "recall": 0.7621,
+            "map50": 0.8012,
+            "map50_95": 0.4589,
+            "gflops": 6.68,
+            "fps": 93.5,
+            "params_m": 2.36,
+            "peak_map50": 0.8218,
+            "peak_epoch": 285
+        },
+        "deployment": {
+            "inference_latency_ms": 10.7,
+            "baseline_latency_ms": 13.0,
+            "speedup_percent": 21.4,
+            "training_workflow": "源域预训练 → 目标域迁移 → SGD微调(lr0=0.0044) → 模型登记"
+        },
+        "ablation": [
+            {
+                "method": "YOLOv13",
+                "shuffle_net_v2": false,
+                "slide_loss": false,
+                "caa": false,
+                "precision": 0.768,
+                "recall": 0.704,
+                "map50": 0.782,
+                "map50_95": 0.451,
+                "fps": 77.0,
+                "params_m": 2.5
+            },
+            {
+                "method": "SSCA-Net",
+                "shuffle_net_v2": true,
+                "slide_loss": true,
+                "caa": true,
+                "precision": 0.7468,
+                "recall": 0.7621,
+                "map50": 0.8012,
+                "map50_95": 0.4589,
+                "fps": 93.5,
+                "params_m": 2.36
+            }
+        ],
+        "transfer_gains": {
+            "description": "目标域steel_neu_6c迁移学习效果（SGD优化器，lr0=0.0044为最优）",
+            "from_scratch_map50": 0.544,
+            "transfer_map50": 0.566,
+            "finetuned_map50": 0.596,
+            "gain_vs_scratch_pp": 5.19,
+            "training_time_scratch_h": 1.31,
+            "training_time_transfer_h": 1.2,
+            "training_time_finetune_h": 0.79,
+            "optimal_lr0": 0.0044,
+            "optimal_optimizer": "SGD"
+        }
+    }
+}

@@ -1,0 +1,37 @@
+# Datasets (too large)
+data/
+
+# Embedded Python runtime (4.8GB)
+runtime/
+
+# Training runs & logs
+runs/
+*.log
+
+# Model weights (binary files, should be downloaded separately)
+models/weights/*.pt
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Build artifacts
+dist/
+build/
+*.spec
+
+# Temp files
+temp/
+tmp/

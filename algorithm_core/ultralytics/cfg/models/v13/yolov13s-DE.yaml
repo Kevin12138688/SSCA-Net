@@ -1,0 +1,65 @@
+# DE-YOLOv13-S Model Configuration (biomimetics-10-00724, scale = s)
+# File: yolov13s-DE.yaml
+# 通过文件名中的 "13s" 让 Ultralytics 使用 scales 里的 s 配置。
+#
+# Paper: "DE-YOLOv13-S: Research on a Biomimetic Vision-Based Model for Yield Detection of Yunnan Large-Leaf Tea Trees"
+# DOI: 10.3390/biomimetics10110724
+#
+# 改进点：
+# 1. DynamicConv：优化 DS-C3k2 模块和部分卷积层（backbone 和 neck）
+# 2. EMCA：Efficient Mixed-pooling Channel Attention（head层）
+# 3. Scale-based Dynamic Loss：在训练时启用（通过训练脚本配置）
+
+nc: 6 # number of classes (NEU-DEF)
+scales:
+  n: [0.50, 0.25, 1024]
+  s: [0.50, 0.50, 1024]
+  l: [1.00, 1.00, 512]
+  x: [1.00, 1.50, 512]
+
+backbone:
+  - [-1, 1, Conv,  [64, 3, 2]] # 0-P1/2
+  - [-1, 1, Conv,  [128, 3, 2, 1, 2]] # 1-P2/4
+  - [-1, 2, DynamicConvC3k2,  [256, False, 0.25]] # 2-P3/8: DynamicConv-C3k2
+  - [-1, 1, Conv,  [256, 3, 2, 1, 4]] # 3-P3/8
+  - [-1, 2, DynamicConvC3k2,  [512, False, 0.25]] # 4-P4/16: DynamicConv-C3k2
+  - [-1, 1, DynamicConv,  [512, 3, 2]] # 5-P4/16: DynamicConv替换DSConv
+  - [-1, 4, A2C2f, [512, True, 4]]
+  - [-1, 1, DynamicConv,  [1024, 3, 2]] # 7-P5/32: DynamicConv替换DSConv
+  - [-1, 4, A2C2f, [1024, True, 1]] # 8
+
+head:
+  - [[4, 6, 8], 2, HyperACE, [512, 8, True, True, 0.5, 1, "both"]]
+  - [-1, 1, nn.Upsample, [None, 2, "nearest"]]
+  - [ 9, 1, DownsampleConv, []]
+  - [[6, 9], 1, FullPAD_Tunnel, []]  #12
+  - [[4, 10], 1, FullPAD_Tunnel, []]  #13
+  - [[8, 11], 1, FullPAD_Tunnel, []] #14
+
+  - [-1, 1, nn.Upsample, [None, 2, "nearest"]]
+  - [[-1, 12], 1, Concat, [1]]
+  - [-1, 2, DynamicConvC3k2, [512, True]] # 17: DynamicConv-C3k2
+  - [[-1, 9], 1, FullPAD_Tunnel, []]  #18
+
+  - [17, 1, nn.Upsample, [None, 2, "nearest"]]
+  - [[-1, 13], 1, Concat, [1]]
+  - [-1, 2, DynamicConvC3k2, [256, True]] # 21: DynamicConv-C3k2
+  - [10, 1, Conv, [256, 1, 1]]
+  - [[21, 22], 1, FullPAD_Tunnel, []]  #23
+
+  - [-1, 1, Conv, [256, 3, 2]]
+  - [[-1, 18], 1, Concat, [1]] # cat head P4
+  - [-1, 2, DynamicConvC3k2, [512, True]] # 26: DynamicConv-C3k2
+  - [[-1, 9], 1, FullPAD_Tunnel, []]
+
+  - [26, 1, Conv, [512, 3, 2]]
+  - [[-1, 14], 1, Concat, [1]] # cat head P5
+  - [-1, 2, DynamicConvC3k2, [1024,True]] # 30: DynamicConv-C3k2
+  - [[-1, 11], 1, FullPAD_Tunnel, []]
+
+  # EMCA添加到检测头输入（优化head层的多尺度特征提取和判别能力）
+  - [23, 1, EMCA, [256]] # EMCA for P3
+  - [27, 1, EMCA, [512]] # EMCA for P4
+  - [31, 1, EMCA, [1024]] # EMCA for P5
+  - [[-3, -2, -1], 1, Detect, [nc]]
+
